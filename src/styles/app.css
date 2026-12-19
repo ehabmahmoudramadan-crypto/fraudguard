@@ -1275,3 +1275,114 @@ table.grid td.best {
     display: none;
   }
 }
+
+/* ---------------- interaction pass ---------------- */
+
+button,
+.btn,
+.nav button,
+.row,
+select,
+.decisions button,
+input,
+.tape-cell {
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease,
+    transform 130ms ease,
+    opacity 130ms ease,
+    box-shadow 130ms ease;
+}
+
+button:active,
+.btn:active,
+.decisions button:active {
+  transform: translateY(1px);
+}
+
+.nav button:hover {
+  transform: translateX(2px);
+}
+
+.row:hover {
+  transform: translateX(2px);
+}
+
+.btn:hover {
+  box-shadow: 0 0 0 1px var(--lime);
+}
+
+.btn-primary:hover {
+  box-shadow: 0 0 0 1px #fff;
+}
+
+.btn:focus-visible,
+.nav button:focus-visible,
+.row:focus-visible,
+select:focus-visible,
+.decisions button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--lime);
+  outline-offset: 2px;
+}
+
+select:hover,
+input:hover {
+  border-color: #3a4048;
+}
+
+.bar span {
+  transition: width 420ms cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.contrib-track i {
+  transition: width 360ms ease, left 360ms ease;
+}
+
+table.grid tbody tr {
+  animation: fgRowIn 220ms ease both;
+}
+
+@keyframes fgRowIn {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.detail,
+.panel {
+  animation: fgPanelIn 240ms ease both;
+}
+
+@keyframes fgPanelIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .row:hover,
+  .nav button:hover,
+  button:active,
+  .btn:active {
+    transform: none !important;
+  }
+  table.grid tbody tr,
+  .detail,
+  .panel {
+    animation: none !important;
+  }
+  .bar span,
+  .contrib-track i {
+    transition: none !important;
+  }
+}

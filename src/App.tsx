@@ -16,6 +16,7 @@ import Detail from './components/Detail';
 import Analytics from './components/Analytics';
 import Research from './components/Research';
 import About from './components/About';
+import CountUp from './components/CountUp';
 
 type View = 'queue' | 'analytics' | 'research' | 'about';
 
@@ -228,7 +229,7 @@ export default function App() {
                 <h1>Fraud caught at this threshold</h1>
                 <div className="hero-figure">
                   <span className="value" style={{ color: 'var(--lime)' }}>
-                    {money(caught)}
+                    <CountUp value={caught} format={(n) => money(n)} />
                   </span>
                   <span className="unit">of {money(exposure)} exposure</span>
                 </div>
@@ -244,17 +245,23 @@ export default function App() {
                 <div className="metrics">
                   <div className="metric">
                     <span className="tag">Precision</span>
-                    <div className="n">{evaluation ? `${(evaluation.confusion.precision * 100).toFixed(1)}%` : '—'}</div>
+                    <div className="n">
+                      {evaluation ? <CountUp value={evaluation.confusion.precision * 100} format={(n) => `${n.toFixed(1)}%`} /> : '—'}
+                    </div>
                     <div className="s">of what we blocked</div>
                   </div>
                   <div className="metric">
                     <span className="tag">Recall</span>
-                    <div className="n">{evaluation ? `${(evaluation.confusion.recall * 100).toFixed(1)}%` : '—'}</div>
+                    <div className="n">
+                      {evaluation ? <CountUp value={evaluation.confusion.recall * 100} format={(n) => `${n.toFixed(1)}%`} /> : '—'}
+                    </div>
                     <div className="s">of all frauds</div>
                   </div>
                   <div className="metric">
                     <span className="tag">PR-AUC</span>
-                    <div className="n">{evaluation ? `${(evaluation.averagePrecision * 100).toFixed(1)}%` : '—'}</div>
+                    <div className="n">
+                      {evaluation ? <CountUp value={evaluation.averagePrecision * 100} format={(n) => `${n.toFixed(1)}%`} /> : '—'}
+                    </div>
                     <div className="s">
                       chance {((test.filter((r) => r.isFraud === 1).length / test.length) * 100).toFixed(1)}%
                     </div>
