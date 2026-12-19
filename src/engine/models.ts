@@ -322,35 +322,17 @@ export function trainGbm(X: number[][], y: number[], weights: number[], options:
       regression: true,
     });
 
-    const adjust = (node: TreeNode) => {
-      if (node.leaf) return;
-      adjust(node.left!);
-      adjust(node.right!);
-    };
-    adjust(tree);
-
-    const leaves: TreeNode[] = [];
-    const collect = (node: TreeNode) => {
-      if (node.leaf) leaves.push(node);
-      else {
-        collect(node.left!);
-        collect(node.right!);
-      }
-    };
-    collect(tree);
-
-    // recompute each leaf as sum(g) / sum(h) over the rows that reach it
-    for (const leaf of leaves) {
-      let sumG = 0;
-      let sumH = 0;
-      for (let i = 0; i < n; i++) {
-        if (treeValue(tree, X[i]) === leaf.value) {
-          sumG += gradients[i];
-          sumH += hessians[i];
-        }
-      }
-      leaf.value = sumG / Math.max(1e-6, sumH);
+    // One pass to find which leaf each row lands in, then Newton-correct it.
+    const leafStats = new Map<TreeNode, { g: number; h: number }>();
+    for (let i = 0; i < n; i++) {
+      let node = tree;
+      while (!node.leaf) node = X[i][node.feature!] <= node.threshold! ? node.left! : node.right!;
+      const stat = leafStats.get(node) ?? { g: 0, h: 0 };
+      stat.g += gradients[i];
+      stat.h += hessians[i];
+      leafStats.set(node, stat);
     }
+    for (const [leaf, stat] of leafStats) leaf.value = stat.g / Math.max(1e-6, stat.h);
 
     for (let i = 0; i < n; i++) scores[i] += learningRate * treeValue(tree, X[i]);
     trees.push(tree);
