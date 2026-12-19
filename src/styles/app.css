@@ -1070,3 +1070,208 @@ table.grid td.best {
     animation: none !important;
   }
 }
+
+/* ---------------- narrow widths ---------------- */
+
+@media (max-width: 1080px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto 1fr 26px;
+    grid-template-areas:
+      'top'
+      'tape'
+      'rail'
+      'main'
+      'status';
+  }
+
+  .rail {
+    flex-direction: row;
+    align-items: center;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+    overflow-x: auto;
+  }
+
+  .nav {
+    display: flex;
+    padding: 0;
+    flex: 1;
+  }
+
+  .nav button {
+    grid-template-columns: 18px auto;
+    padding: 11px 12px;
+    border-left: 0;
+    border-bottom: 2px solid transparent;
+    white-space: nowrap;
+  }
+
+  .nav button[data-active='true'] {
+    border-left-color: transparent;
+    border-bottom-color: var(--lime);
+  }
+
+  .rail-facts {
+    display: none;
+  }
+
+  .main {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .queue {
+    border-right: 0;
+  }
+
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .detail {
+    border-top: 1px solid var(--line);
+  }
+}
+
+@media (max-width: 760px) {
+  .topbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 9px 12px;
+    height: auto;
+  }
+
+  .top-mid {
+    display: none;
+  }
+
+  .top-right {
+    margin-left: auto;
+  }
+
+  .hero {
+    padding: 14px 14px 12px;
+  }
+
+  .hero-figure .value {
+    font-size: 44px;
+  }
+
+  .hero-figure .unit {
+    font-size: 12px;
+  }
+
+  .metrics {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .metric {
+    padding: 8px 8px 10px;
+  }
+
+  .metric .n {
+    font-size: 19px;
+  }
+
+  .controls {
+    padding: 10px 14px;
+    gap: 10px;
+  }
+
+  .control {
+    flex: 1 1 auto;
+  }
+
+  .control select {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .control input {
+    min-width: 0 !important;
+    width: 100%;
+  }
+
+  .threshold {
+    min-width: 100%;
+    order: 3;
+  }
+
+  .queue-head {
+    padding: 9px 14px;
+    gap: 8px;
+  }
+
+  .queue-head .tag {
+    display: none;
+  }
+
+  .row {
+    grid-template-columns: 1fr auto auto;
+    grid-template-areas: 'merchant amount pct';
+    row-gap: 2px;
+    padding: 9px 14px;
+    gap: 10px;
+  }
+
+  .row .id {
+    grid-area: merchant;
+    font-size: 9.5px;
+    color: #5f656e;
+  }
+
+  .row .merchant {
+    grid-area: merchant;
+    padding-top: 12px;
+  }
+
+  .row .score {
+    display: none;
+  }
+
+  .row .amount {
+    grid-area: amount;
+  }
+
+  .row .pct {
+    grid-area: pct;
+    width: auto;
+    font-weight: 700;
+  }
+
+  .row .flag {
+    display: none;
+  }
+
+  .detail {
+    padding: 14px 14px 26px;
+  }
+
+  .score-value {
+    font-size: 44px;
+  }
+
+  .decisions {
+    grid-template-columns: 1fr;
+  }
+
+  .page {
+    padding: 16px 14px 40px;
+  }
+
+  .page h1 {
+    font-size: 24px;
+  }
+
+  .status {
+    gap: 10px;
+    font-size: 8.5px;
+    overflow: hidden;
+    white-space: nowrap;
+  }
+
+  .status .right {
+    display: none;
+  }
+}
