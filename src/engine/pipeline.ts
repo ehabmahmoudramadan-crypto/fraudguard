@@ -46,6 +46,31 @@ export interface TrainedPipeline {
   trainMs: number;
   positives: number;
   rows: number;
+  /** Platt scaling fitted on a held-out slice: calibrated = sigmoid(a * logit(p) + b). */
+  calibration: { a: number; b: number };
+}
+
+function logit(p: number): number {
+  const clipped = Math.min(1 - 1e-6, Math.max(1e-6, p));
+  return Math.log(clipped / (1 - clipped));
+}
+
+function fitPlatt(raw: number[], labels: number[]): { a: number; b: number } {
+  let a = 1;
+  let b = 0;
+  for (let iteration = 0; iteration < 300; iteration++) {
+    let gradA = 0;
+    let gradB = 0;
+    for (let i = 0; i < raw.length; i++) {
+      const p = 1 / (1 + Math.exp(-(a * raw[i] + b)));
+      const error = p - labels[i];
+      gradA += error * raw[i];
+      gradB += error;
+    }
+    a -= 0.08 * (gradA / raw.length);
+    b -= 0.08 * (gradB / raw.length);
+  }
+  return { a, b };
 }
 
 function classWeights(labels: number[]): number[] {
@@ -57,8 +82,14 @@ function classWeights(labels: number[]): number[] {
 
 export function trainPipeline(train: Transaction[], algorithm: Algorithm, imbalance: Imbalance): TrainedPipeline {
   const started = performance.now();
-  const rawX = featureMatrix(train);
-  const labels = train.map((row) => row.isFraud);
+  // Hold out a slice for probability calibration. Class weighting and SMOTE both
+  // distort the output scale, so raw scores are not probabilities until this is
+  // fitted; without it every flagged case reads as 99 or 100.
+  const calibrationRows = train.filter((_, index) => index % 7 === 0);
+  const fitRows = train.filter((_, index) => index % 7 !== 0);
+
+  const rawX = featureMatrix(fitRows);
+  const labels = fitRows.map((row) => row.isFraud);
   const { X: scaled, mean, std } = standardise(rawX);
 
   let X = scaled;
@@ -81,12 +112,21 @@ export function trainPipeline(train: Transaction[], algorithm: Algorithm, imbala
       model = trainTree(X, y, weights, { maxDepth: 7, minSamplesLeaf: 14 });
       break;
     case 'forest':
-      model = trainForest(X, y, weights, { trees: 40, maxDepth: 7, minSamplesLeaf: 14, featureSubset: 3 });
+      model = trainForest(X, y, weights, { trees: 30, maxDepth: 7, minSamplesLeaf: 14, featureSubset: 3 });
       break;
     case 'gbm':
-      model = trainGbm(X, y, weights, { trees: 45, learningRate: 0.14, maxDepth: 3, minSamplesLeaf: 16 });
+      model = trainGbm(X, y, weights, { trees: 35, learningRate: 0.16, maxDepth: 3, minSamplesLeaf: 16 });
       break;
   }
+
+  const calibrationRaw = calibrationRows.map((row) => {
+    const x = featureMatrix([row])[0].map((value, j) => (value - mean[j]) / std[j]);
+    return logit(model.predictOne(x));
+  });
+  const calibration = fitPlatt(
+    calibrationRaw,
+    calibrationRows.map((row) => row.isFraud),
+  );
 
   return {
     algorithm,
@@ -97,12 +137,15 @@ export function trainPipeline(train: Transaction[], algorithm: Algorithm, imbala
     trainMs: Math.round(performance.now() - started),
     positives: labels.filter((label) => label === 1).length,
     rows: labels.length,
+    calibration,
   };
 }
 
 export function scoreRows(pipeline: TrainedPipeline, rows: Transaction[]): Float64Array {
   const X = featureMatrix(rows).map((row) => row.map((value, j) => (value - pipeline.mean[j]) / pipeline.std[j]));
-  return pipeline.model.predict(X);
+  const raw = pipeline.model.predict(X);
+  const { a, b } = pipeline.calibration;
+  return Float64Array.from(raw, (p) => 1 / (1 + Math.exp(-(a * logit(p) + b))));
 }
 
 export interface Evaluation {
@@ -160,7 +203,9 @@ export function permutationImportance(pipeline: TrainedPipeline, rows: Transacti
       [column[i], column[k]] = [column[k], column[i]];
     }
     const scaled = X.map((row, i) => row.map((value, d) => (d === j ? (column[i] - pipeline.mean[d]) / pipeline.std[d] : (value - pipeline.mean[d]) / pipeline.std[d])));
-    const score = averagePrecision(pipeline.model.predict(scaled), labels);
+    const raw = pipeline.model.predict(scaled);
+    const calibrated = Float64Array.from(raw, (p) => 1 / (1 + Math.exp(-(pipeline.calibration.a * logit(p) + pipeline.calibration.b))));
+    const score = averagePrecision(calibrated, labels);
     out.push(Math.max(0, base - score));
   }
   return out;
@@ -202,7 +247,7 @@ export function runMatrix(
 
   for (const algorithm of ALGORITHMS) {
     for (const imbalance of IMBALANCE) {
-      const pipeline = trainPipeline(train, algorithm, imbalance);
+      const pipeline = trainPipeline(train, algorithm.id, imbalance.id);
       const scores = scoreRows(pipeline, test);
       const threshold = recommendedThreshold(scores, test);
       const evaluation = evaluate(scores, test, threshold);

@@ -9,7 +9,7 @@
  */
 
 import { CATEGORIES } from '../data/merchants';
-import { lognormal, mulberry32, pick, poisson, Rng, shuffle } from './rng';
+import { gaussian, lognormal, mulberry32, pick, poisson, Rng, shuffle } from './rng';
 
 export interface Transaction {
   id: string;
@@ -50,16 +50,16 @@ export type FeatureId = (typeof FEATURES)[number]['id'];
 export const FRAUD_RATE = 0.015;
 export const ROWS = 16000;
 
-function amount(rng: Rng, fraud: boolean): number {
-  const value = fraud ? lognormal(rng, 4.75, 0.95) : lognormal(rng, 3.65, 0.85);
-  return Math.min(9000, Math.round(value * 100) / 100);
+function nightWeight(hour: number): number {
+  // traffic peaks in the evening, fraud skews to the small hours
+  const day = Math.sin(((hour - 5) / 24) * Math.PI * 2) * 0.5 + 0.5;
+  return 0.35 + day;
 }
 
-function hourOf(rng: Rng, fraud: boolean): number {
-  // fraud clusters at night, legitimate traffic during the day
+function hourOf(rng: Rng, risky: number): number {
   const weights = Array.from({ length: 24 }, (_, hour) => {
-    const day = Math.max(0, Math.sin(((hour - 5) / 24) * Math.PI * 2) * 0.5 + 0.5);
-    return fraud ? 0.35 + (1 - day) : 0.25 + day;
+    const day = nightWeight(hour);
+    return 0.3 + day * (1 - risky * 0.8) + (1 - day) * risky * 1.6;
   });
   const total = weights.reduce((sum, value) => sum + value, 0);
   let ticket = rng() * total;
@@ -70,55 +70,96 @@ function hourOf(rng: Rng, fraud: boolean): number {
   return 12;
 }
 
-function row(rng: Rng, isFraud: boolean, index: number): Transaction {
-  const fraud = isFraud === true;
-  const category = fraud && rng() < 0.55 ? pick(rng, CATEGORIES.slice(0, 3)) : pick(rng, CATEGORIES);
-  const hour = hourOf(rng, fraud);
+function sigmoid(z: number): number {
+  return 1 / (1 + Math.exp(-z));
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+/**
+ * Features are drawn from one population with a shared latent "riskiness", so
+ * the two classes overlap heavily. Labels then come from a probabilistic model
+ * over those features, which is why no single column separates fraud from
+ * legitimate traffic and why the models disagree at the margin.
+ */
+function row(rng: Rng, index: number): Transaction {
+  const risky = Math.pow(rng(), 2.1);
+  const category = pick(rng, CATEGORIES.slice(0, 3).concat(risky < 0.4 ? CATEGORIES.slice(3) : []));
+  const amount = Math.min(9000, Math.round(lognormal(rng, 3.7 + 0.4 * risky, 0.85) * 100) / 100);
+  const hour = hourOf(rng, risky);
+  const distanceKm = Math.round(lognormal(rng, 2.1 + 1.1 * risky, 0.85) * 10) / 10;
+  const velocity1h = poisson(rng, 1.1 + 3.1 * risky);
+  const accountAgeDays = Math.max(1, Math.round(lognormal(rng, 6.9 - 1.5 * risky, 0.8)));
+  const attempts = 1 + poisson(rng, 0.08 + 1.15 * risky);
+  const emailRisk = clamp(0.05 + 0.5 * risky + 0.18 * gaussian(rng), 0, 1);
+  const cardPresent = rng() < 0.82 - 0.4 * risky ? 1 : 0;
+  const foreign = rng() < 0.03 + 0.22 * risky ? 1 : 0;
+  const newDevice = rng() < 0.05 + 0.33 * risky ? 1 : 0;
+
   return {
     id: `TX-${String(940000 + index).padStart(6, '0')}`,
     ts: Date.UTC(2026, 11, 18, 22, 0) - Math.floor(rng() * 36 * 60 * 60 * 1000),
-    amount: amount(rng, fraud),
+    amount,
     hour,
-    cardPresent: fraud ? (rng() < 0.32 ? 1 : 0) : rng() < 0.82 ? 1 : 0,
-    foreign: fraud ? (rng() < 0.36 ? 1 : 0) : rng() < 0.035 ? 1 : 0,
-    distanceKm: Math.round((fraud ? lognormal(rng, 3.9, 1.0) : lognormal(rng, 2.1, 0.9)) * 10) / 10,
-    velocity1h: poisson(rng, fraud ? 4.2 : 1.15),
-    accountAgeDays: Math.round(fraud ? lognormal(rng, 5.0, 0.9) : lognormal(rng, 6.9, 0.8)),
+    cardPresent,
+    foreign,
+    distanceKm,
+    velocity1h,
+    accountAgeDays,
     merchantRisk: Math.round(category.risk * 100) / 100,
-    newDevice: fraud ? (rng() < 0.46 ? 1 : 0) : rng() < 0.06 ? 1 : 0,
-    attempts: 1 + poisson(rng, fraud ? 1.7 : 0.1),
-    emailRisk: Math.round((fraud ? 0.45 + rng() * 0.5 : 0.04 + rng() * 0.25) * 100) / 100,
+    newDevice,
+    attempts,
+    emailRisk: Math.round(emailRisk * 100) / 100,
     category: category.label,
     merchant: pick(rng, category.merchants),
-    isFraud: isFraud ? 1 : 0,
+    isFraud: 0,
   };
 }
 
+/**
+ * Weights of the data-generating process, one per feature in FEATURES order.
+ * They are the "true" effects the models have to rediscover from the data.
+ */
+const TRUE_WEIGHTS = [0.95, 0.35, -0.85, 0.9, 0.7, 0.95, -0.75, 0.8, 1.0, 0.8, 0.95, 0.7];
+const NOISE_SD = 0.95;
+
 export function generateTransactions(seed = 20261219, rows = ROWS): Transaction[] {
   const rng = mulberry32(seed);
-  const out: Transaction[] = [];
-  for (let i = 0; i < rows; i++) {
-    const fraud = rng() < FRAUD_RATE;
-    // A tenth of the frauds are deliberately quiet, and a small slice of
-    // legitimate traffic looks unusual. That is what makes the problem hard.
-    const quietFraud = fraud && rng() < 0.12;
-    const loudLegit = !fraud && rng() < 0.012;
-    const tx = row(rng, fraud, i);
-    if (quietFraud) {
-      tx.amount = Math.min(tx.amount, 90);
-      tx.velocity1h = Math.min(tx.velocity1h, 2);
-      tx.newDevice = 0;
-      tx.foreign = 0;
-      tx.distanceKm = Math.min(tx.distanceKm, 12);
-    }
-    if (loudLegit) {
-      tx.newDevice = 1;
-      tx.foreign = 1;
-      tx.velocity1h = Math.max(tx.velocity1h, 4);
-    }
-    out.push(tx);
+  const draft: Transaction[] = [];
+  for (let i = 0; i < rows; i++) draft.push(row(rng, i));
+
+  // Two passes: build the feature matrix, standardise it, then draw labels from
+  // a logistic model over those standardised features plus noise. That keeps the
+  // classes heavily overlapping instead of separable by a single column.
+  const rawX = draft.map(vector);
+  const dims = rawX[0].length;
+  const mean = new Array(dims).fill(0);
+  for (const row of rawX) for (let j = 0; j < dims; j++) mean[j] += row[j] / rawX.length;
+  const std = new Array(dims).fill(0);
+  for (const row of rawX) for (let j = 0; j < dims; j++) std[j] += (row[j] - mean[j]) ** 2 / rawX.length;
+  for (let j = 0; j < dims; j++) std[j] = Math.sqrt(std[j]) || 1;
+
+  const logits = rawX.map((row) => {
+    let z = 0;
+    for (let j = 0; j < dims; j++) z += TRUE_WEIGHTS[j] * ((row[j] - mean[j]) / std[j]);
+    return z + NOISE_SD * gaussian(rng);
+  });
+
+  let low = -20;
+  let high = 5;
+  for (let step = 0; step < 60; step++) {
+    const mid = (low + high) / 2;
+    const average = logits.reduce((sum, z) => sum + sigmoid(z + mid), 0) / logits.length;
+    if (average > FRAUD_RATE) high = mid;
+    else low = mid;
   }
-  return out.sort((a, b) => b.ts - a.ts);
+  const intercept = (low + high) / 2;
+
+  return draft
+    .map((tx, i) => ({ ...tx, isFraud: rng() < sigmoid(logits[i] + intercept) ? 1 : 0 }))
+    .sort((a, b) => b.ts - a.ts);
 }
 
 /** Feature vector in the order of FEATURES. */

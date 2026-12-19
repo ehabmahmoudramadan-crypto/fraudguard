@@ -1,0 +1,231 @@
+{
+  "generatedAt": "2026-12-19T00:39:27.201Z",
+  "rows": 16000,
+  "fraudRate": 0.01525,
+  "targetFraudRate": 0.015,
+  "train": 12000,
+  "test": 4000,
+  "testFrauds": 61,
+  "matrix": [
+    {
+      "algorithm": "logistic",
+      "imbalance": "none",
+      "precision": 0.22267206477732793,
+      "recall": 0.9016393442622951,
+      "f1": 0.3571428571428571,
+      "averagePrecision": 0.5547433541391631,
+      "rocAuc": 0.981941825960654,
+      "cost": 1229.1,
+      "trainMs": 500,
+      "atRecommended": 0.044
+    },
+    {
+      "algorithm": "logistic",
+      "imbalance": "weights",
+      "precision": 0.22267206477732793,
+      "recall": 0.9016393442622951,
+      "f1": 0.3571428571428571,
+      "averagePrecision": 0.5547433541391631,
+      "rocAuc": 0.981941825960654,
+      "cost": 1229.1,
+      "trainMs": 469,
+      "atRecommended": 0.044
+    },
+    {
+      "algorithm": "logistic",
+      "imbalance": "smote",
+      "precision": 0.292817679558011,
+      "recall": 0.8688524590163934,
+      "f1": 0.4380165289256199,
+      "averagePrecision": 0.5835048609379541,
+      "rocAuc": 0.9839519891459512,
+      "cost": 1045.36,
+      "trainMs": 523,
+      "atRecommended": 0.26
+    },
+    {
+      "algorithm": "tree",
+      "imbalance": "none",
+      "precision": 0.13533834586466165,
+      "recall": 0.5901639344262295,
+      "f1": 0.22018348623853212,
+      "averagePrecision": 0.1538803785186837,
+      "rocAuc": 0.7950278634420819,
+      "cost": 4117.800000000001,
+      "trainMs": 347,
+      "atRecommended": 0.13999999999999999
+    },
+    {
+      "algorithm": "tree",
+      "imbalance": "weights",
+      "precision": 0.1151685393258427,
+      "recall": 0.6721311475409836,
+      "f1": 0.19664268585131894,
+      "averagePrecision": 0.22083271462720627,
+      "rocAuc": 0.8055302377652646,
+      "cost": 2967.0199999999995,
+      "trainMs": 330,
+      "atRecommended": 0.02
+    },
+    {
+      "algorithm": "tree",
+      "imbalance": "smote",
+      "precision": 0.09978768577494693,
+      "recall": 0.7704918032786885,
+      "f1": 0.1766917293233083,
+      "averagePrecision": 0.2060931503242859,
+      "rocAuc": 0.854702241977035,
+      "cost": 3088.39,
+      "trainMs": 373,
+      "atRecommended": 0.116
+    },
+    {
+      "algorithm": "forest",
+      "imbalance": "none",
+      "precision": 0.2073170731707317,
+      "recall": 0.8360655737704918,
+      "f1": 0.3322475570032573,
+      "averagePrecision": 0.4440933257007559,
+      "rocAuc": 0.9677375051502628,
+      "cost": 1420.33,
+      "trainMs": 2252,
+      "atRecommended": 0.068
+    },
+    {
+      "algorithm": "forest",
+      "imbalance": "weights",
+      "precision": 0.19172932330827067,
+      "recall": 0.8360655737704918,
+      "f1": 0.3119266055045872,
+      "averagePrecision": 0.4206956713799401,
+      "rocAuc": 0.9634882782099143,
+      "cost": 1457.06,
+      "trainMs": 2068,
+      "atRecommended": 0.212
+    },
+    {
+      "algorithm": "forest",
+      "imbalance": "smote",
+      "precision": 0.21052631578947367,
+      "recall": 0.7868852459016393,
+      "f1": 0.33217993079584773,
+      "averagePrecision": 0.3444740589508063,
+      "rocAuc": 0.9657169373936133,
+      "cost": 1649.6299999999999,
+      "trainMs": 2891,
+      "atRecommended": 0.13999999999999999
+    },
+    {
+      "algorithm": "gbm",
+      "imbalance": "none",
+      "precision": 0.19636363636363635,
+      "recall": 0.8852459016393442,
+      "f1": 0.3214285714285714,
+      "averagePrecision": 0.4388360701461192,
+      "rocAuc": 0.973143720425006,
+      "cost": 1339.32,
+      "trainMs": 2491,
+      "atRecommended": 0.044
+    },
+    {
+      "algorithm": "gbm",
+      "imbalance": "weights",
+      "precision": 0.140625,
+      "recall": 0.8852459016393442,
+      "f1": 0.24269662921348312,
+      "averagePrecision": 0.3175884757771982,
+      "rocAuc": 0.9565629955177106,
+      "cost": 1756.9799999999998,
+      "trainMs": 2414,
+      "atRecommended": 0.18799999999999997
+    },
+    {
+      "algorithm": "gbm",
+      "imbalance": "smote",
+      "precision": 0.24120603015075376,
+      "recall": 0.7868852459016393,
+      "f1": 0.36923076923076925,
+      "averagePrecision": 0.4469954510451411,
+      "rocAuc": 0.973468343051203,
+      "cost": 1414.2199999999998,
+      "trainMs": 3044,
+      "atRecommended": 0.13999999999999999
+    }
+  ],
+  "isolation": {
+    "precision": 0.30864197530864196,
+    "recall": 0.4098360655737705,
+    "flaggedRate": 0.02025
+  },
+  "best": {
+    "algorithm": "logistic",
+    "imbalance": "smote",
+    "threshold": 0.26,
+    "precision": 0.292817679558011,
+    "recall": 0.8688524590163934,
+    "cost": 1045.36,
+    "averagePrecision": 0.5835048609379541
+  },
+  "importance": [
+    {
+      "feature": "amount",
+      "label": "Amount",
+      "value": 0.19017567977320027
+    },
+    {
+      "feature": "hour",
+      "label": "Hour",
+      "value": 0
+    },
+    {
+      "feature": "cardPresent",
+      "label": "Card present",
+      "value": 0.10404893420570438
+    },
+    {
+      "feature": "foreign",
+      "label": "Foreign",
+      "value": 0.2151484452645468
+    },
+    {
+      "feature": "distanceKm",
+      "label": "Distance",
+      "value": 0.025307127006599428
+    },
+    {
+      "feature": "velocity1h",
+      "label": "Velocity 1h",
+      "value": 0.05268372982533931
+    },
+    {
+      "feature": "accountAgeDays",
+      "label": "Account age",
+      "value": 0.07243417329429647
+    },
+    {
+      "feature": "merchantRisk",
+      "label": "Merchant risk",
+      "value": 0.0017765796245025056
+    },
+    {
+      "feature": "newDevice",
+      "label": "New device",
+      "value": 0.04840829348772269
+    },
+    {
+      "feature": "attempts",
+      "label": "Attempts",
+      "value": 0.2642271604954327
+    },
+    {
+      "feature": "emailRisk",
+      "label": "Email risk",
+      "value": 0.11416863321753223
+    },
+    {
+      "feature": "hourNight",
+      "label": "Night",
+      "value": 0.14744658877519745
+    }
+  ]
+}

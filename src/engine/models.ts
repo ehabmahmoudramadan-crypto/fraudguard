@@ -315,8 +315,10 @@ export function trainGbm(X: number[][], y: number[], weights: number[], options:
       gradients[i] = weights[i] * (y[i] - p);
       hessians[i] = Math.max(1e-6, weights[i] * p * (1 - p));
     }
-    // Regression tree on gradients, then Newton-corrected leaf values.
-    const tree = buildTree(X, gradients, hessians, indices, 0, {
+    // Stochastic boosting: each tree sees a random 60% of the rows.
+    const sampleRng = mulberry32(1000 + t);
+    const sample = indices.filter(() => sampleRng() < 0.6);
+    const tree = buildTree(X, gradients, hessians, sample, 0, {
       maxDepth: options.maxDepth ?? 3,
       minSamplesLeaf: options.minSamplesLeaf ?? 10,
       regression: true,
@@ -433,11 +435,19 @@ export function trainIsolationForest(X: number[][], options: { trees?: number; s
 /* ------------------------------------------------------------------ */
 
 /** Synthetic minority over-sampling: interpolate between a minority row and its k nearest minority neighbours. */
-export function smote(X: number[][], y: number[], k = 5, seed = 11): { X: number[][]; y: number[] } {
+export function smote(
+  X: number[][],
+  y: number[],
+  k = 5,
+  seed = 11,
+  maxRatio = 0.2,
+): { X: number[][]; y: number[] } {
   const rng = mulberry32(seed);
   const minority = X.filter((_, i) => y[i] === 1);
   const majorityCount = y.length - minority.length;
-  const needed = majorityCount - minority.length;
+  // Oversample towards a partial ratio rather than a 1:1 balance: a full
+  // balance triples the training set for little extra signal.
+  const needed = Math.max(0, Math.round(majorityCount * maxRatio) - minority.length);
   if (minority.length < 2 || needed <= 0) return { X, y };
 
   const distances = (a: number[], b: number[]) => a.reduce((sum, value, j) => sum + (value - b[j]) ** 2, 0);
